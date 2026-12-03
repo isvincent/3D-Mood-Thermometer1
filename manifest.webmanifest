@@ -1,0 +1,36 @@
+{
+  "name": "心情溫度計・3D 心靈氣象觀測站",
+  "short_name": "心情溫度計",
+  "description": "以簡式健康量表 BSRS-5 為基礎的 3D 互動心情溫度計，提供即時情緒視覺化、正念呼吸引導與求助資源。",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "lang": "zh-Hant",
+  "dir": "ltr",
+  "theme_color": "#2f7d63",
+  "background_color": "#e8efe8",
+  "categories": ["health", "education", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "開始填寫心情量表",
+      "short_name": "心情量表",
+      "url": "./index.html?open=scale",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "4-4-6 正念呼吸",
+      "short_name": "正念呼吸",
+      "url": "./index.html?open=breathe",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

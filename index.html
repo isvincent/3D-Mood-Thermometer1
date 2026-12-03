@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>心情溫度計・3D 心靈氣象觀測站</title>
+  <meta name="description" content="以簡式健康量表 BSRS-5 為基礎的 3D 互動心情溫度計：即時連動溫度計塔、儀表板與光影氛圍，並提供 4-4-6 正念呼吸引導與求助資源。" />
+  <meta name="theme-color" content="#2f7d63" />
+  <meta name="color-scheme" content="light" />
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="心情溫度計" />
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="心情溫度計・3D 心靈氣象觀測站" />
+  <meta property="og:description" content="BSRS-5 心情溫度計 × Three.js 3D 互動療癒場景 × 正念呼吸引導" />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="icons/icon-512.png" />
+
+  <!-- Three.js 0.160.0 ES Module Import Map (必須位於任何 module / modulepreload 之前) -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <!-- 預先連線 CDN，縮短首次載入 -->
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <!-- 預先下載 Three.js 模組 (與 Tailwind 並行) -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin />
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js" crossorigin />
+
+  <!-- Tailwind CSS (Play CDN，固定版本) -->
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <!-- 字型 -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- 載入畫面 -->
+  <div id="loader" role="status" aria-live="polite">
+    <div class="loader-ring"></div>
+    <div class="text-sm font-semibold text-emerald-900">心靈氣象觀測站建置中…</div>
+  </div>
+
+  <noscript>
+    <div style="position:fixed;inset:0;z-index:99;display:flex;align-items:center;justify-content:center;background:#e8efe8;padding:24px;text-align:center;">
+      本網站需要啟用 JavaScript 才能顯示 3D 互動場景。
+    </div>
+  </noscript>
+
+  <!-- 3D 畫布容器 -->
+  <div id="canvas-container" aria-label="3D 心靈氣象觀測站場景，可拖曳旋轉、縮放"></div>
+
+  <!-- ================= 頂部工具列 ================= -->
+  <header id="app-header" class="safe-top fixed z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- 標題與即時分數 -->
+    <div class="glass-panel rounded-2xl px-3 py-2 flex items-center gap-2.5 sm:gap-3 pointer-events-auto min-w-0 w-full sm:w-auto max-w-full">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0" aria-hidden="true">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm0 0V9m-3-3h6" />
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-bold text-emerald-950 leading-tight truncate">
+          心情溫度計<span class="hidden min-[420px]:inline">・3D 心靈氣象觀測站</span>
+        </h1>
+        <div class="flex items-center gap-2 text-xs text-emerald-800/80 mt-0.5">
+          <span id="header-score-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold whitespace-nowrap" aria-live="polite">
+            <span id="header-score-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="header-score-text">總分 0 分・一般正常範圍</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 功能按鈕列 -->
+    <div class="flex items-center justify-end gap-1.5 sm:gap-2 pointer-events-auto ml-auto max-w-full">
+      <!-- 安裝 App (支援時才顯示) -->
+      <button id="btn-install" type="button" class="hdr-btn hidden glass-panel hover:bg-emerald-50/90 active:scale-95 transition rounded-2xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-emerald-900 items-center gap-1.5" title="安裝為 App">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" />
+        </svg>
+        <span class="hidden sm:inline">安裝</span>
+      </button>
+
+      <button id="btn-breathing" type="button" class="hdr-btn glass-panel hover:bg-emerald-50/90 active:scale-95 transition rounded-2xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-emerald-900 flex items-center gap-1.5" title="開啟 4-4-6 正念呼吸引導" aria-pressed="false">
+        <span class="w-2.5 h-2.5 rounded-full bg-teal-500 animate-pulse" aria-hidden="true"></span>
+        <span>呼吸<span class="hidden sm:inline">引導</span></span>
+      </button>
+
+      <button id="btn-sfx" type="button" class="hdr-btn glass-panel hover:bg-amber-50/90 active:scale-95 transition rounded-2xl p-2.5 text-emerald-900" title="音效開關" aria-label="音效開關" aria-pressed="true">
+        <svg id="icon-sfx-on" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+        </svg>
+        <svg id="icon-sfx-off" class="w-5 h-5 hidden text-stone-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6" />
+        </svg>
+      </button>
+
+      <button id="btn-bgm" type="button" class="hdr-btn glass-panel hover:bg-amber-50/90 active:scale-95 transition rounded-2xl px-3 py-2.5 text-xs sm:text-sm font-semibold text-emerald-900 flex items-center gap-1.5" title="療癒背景音樂開關" aria-label="療癒背景音樂開關" aria-pressed="false">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19a3 3 0 11-6 0 3 3 0 016 0zm12-3a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span id="bgm-label" class="hidden lg:inline">療癒音樂：關</span>
+      </button>
+
+      <button id="btn-toggle-drawer" type="button" class="hdr-btn bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white shadow-lg active:scale-95 transition rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-1.5" aria-controls="bsrs-drawer" aria-expanded="false" aria-label="開啟心情溫度計量表">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+        </svg>
+        <span>量表</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 3D 物件懸停提示條 (僅滑鼠裝置) -->
+  <div id="hover-tooltip" class="below-header fixed left-1/2 -translate-x-1/2 z-20 glass-dark rounded-full px-4 py-1.5 text-xs sm:text-sm font-medium pointer-events-none opacity-0 transition-opacity duration-200 max-w-[92vw] truncate" aria-hidden="true"></div>
+
+  <!-- 正念呼吸 4-4-6 浮動引導面板 -->
+  <div id="breathing-overlay" class="below-header fixed left-1/2 -translate-x-1/2 z-20 glass-panel rounded-3xl px-4 sm:px-6 py-3 sm:py-4 flex items-center gap-3 sm:gap-4 shadow-xl hidden pointer-events-auto w-[min(92vw,30rem)]" role="status" aria-live="polite">
+    <div id="breathing-circle" class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-teal-400 to-emerald-500 flex items-center justify-center text-white font-bold text-lg shadow-inner shrink-0">4</div>
+    <div class="min-w-0 flex-1">
+      <div id="breathing-phase" class="text-sm sm:text-base font-bold text-emerald-950">準備開始正念呼吸</div>
+      <div class="text-xs text-emerald-700">吸氣 4 秒 → 屏息 4 秒 → 吐氣 6 秒</div>
+    </div>
+    <button id="btn-stop-breathing" type="button" class="px-3 py-1.5 rounded-xl bg-stone-200/80 hover:bg-stone-300 text-xs font-semibold text-stone-700 transition shrink-0">結束</button>
+  </div>
+
+  <!-- ================= 底部鏡頭控制列 ================= -->
+  <nav id="cam-nav" class="safe-bottom fixed left-1/2 -translate-x-1/2 z-20 max-w-[calc(100vw-24px)] pointer-events-auto" aria-label="鏡頭視角">
+    <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+      <button type="button" data-cam="overview" class="cam-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-semibold whitespace-nowrap flex items-center gap-1 transition active:scale-95">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        全景
+      </button>
+      <button type="button" data-cam="thermometer" class="cam-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition active:scale-95">溫度計<span class="hidden md:inline">與主儀表</span></button>
+      <button type="button" data-cam="counselor" class="cam-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition active:scale-95"><span class="hidden md:inline">諮商師</span>小晴</button>
+      <button type="button" data-cam="lounge" class="cam-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition active:scale-95">茶座<span class="hidden md:inline">與頌缽</span></button>
+      <button type="button" data-cam="waveform" class="cam-btn rounded-xl px-3 py-2 text-xs sm:text-sm font-medium whitespace-nowrap transition active:scale-95">波形<span class="hidden md:inline">儀表區</span></button>
+    </div>
+  </nav>
+
+  <!-- 人物互動對話框 -->
+  <div id="character-modal" class="above-nav fixed left-1/2 -translate-x-1/2 z-30 w-[min(92vw,28rem)] max-h-[60dvh] overflow-y-auto custom-scroll glass-panel rounded-3xl p-4 sm:p-5 shadow-2xl hidden pointer-events-auto" role="dialog" aria-modal="false" aria-labelledby="char-name">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div id="char-avatar" class="w-11 h-11 rounded-2xl bg-emerald-100 flex items-center justify-center text-xl shadow-sm shrink-0" aria-hidden="true">🌿</div>
+        <div>
+          <h3 id="char-name" class="text-base font-bold text-emerald-950">心理諮商師 小晴</h3>
+          <p id="char-role" class="text-xs text-emerald-700">心靈氣象觀測站駐站諮商師</p>
+        </div>
+      </div>
+      <button id="btn-close-char" type="button" class="p-1.5 rounded-xl hover:bg-stone-200/70 text-stone-500 transition" aria-label="關閉對話">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <p id="char-message" class="mt-3 text-sm leading-relaxed text-stone-700 bg-white/70 rounded-2xl p-3.5 border border-emerald-900/5" aria-live="polite"></p>
+    <div id="char-actions" class="mt-3.5 flex flex-wrap gap-2"></div>
+  </div>
+
+  <!-- 通知 / 操作導覽 -->
+  <div id="onboarding-toast" class="above-nav fade fixed left-3 right-3 sm:right-auto z-20 sm:max-w-xs glass-dark rounded-2xl p-3.5 text-xs leading-relaxed shadow-xl pointer-events-auto" role="status" aria-live="polite">
+    <div class="flex items-start justify-between gap-2">
+      <div id="toast-body">
+        <div class="font-bold text-amber-300 mb-1">✨ 歡迎來到心靈氣象觀測站</div>
+        <p class="text-stone-200">
+          • <b>桌面</b>：左鍵拖曳旋轉、滾輪縮放、右鍵平移<br />
+          • <b>手機</b>：單指旋轉、雙指縮放與平移<br />
+          • <b>互動</b>：點擊諮商師小晴、訪客小宇、頌缽、水車、星象儀或小精靈「心心」探索療癒彩蛋！
+        </p>
+      </div>
+      <button id="btn-close-toast" type="button" class="text-stone-300 hover:text-white shrink-0 px-1" aria-label="關閉提示">✕</button>
+    </div>
+  </div>
+
+  <!-- 手機抽屜背景遮罩 -->
+  <div id="drawer-backdrop" class="backdrop" aria-hidden="true"></div>
+
+  <!-- ================= 心情溫度計 (BSRS-5) 抽屜 ================= -->
+  <aside id="bsrs-drawer" class="drawer glass-panel flex flex-col overflow-hidden" role="dialog" aria-modal="false" aria-labelledby="drawer-title" aria-hidden="true">
+    <div class="drawer-handle" aria-hidden="true"></div>
+    <div class="px-4 sm:px-5 py-3 sm:py-4 border-b border-emerald-900/10 flex items-center justify-between gap-2 bg-gradient-to-r from-emerald-50/80 to-amber-50/70 shrink-0">
+      <div class="min-w-0">
+        <h2 id="drawer-title" class="text-base font-bold text-emerald-950 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>🌡️ 心情溫度計</span>
+          <span class="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">簡式健康量表 BSRS-5</span>
+        </h2>
+        <p class="text-xs text-stone-600 mt-0.5">即時連動 3D 溫度計塔、儀表板與光影氛圍</p>
+      </div>
+      <button id="btn-close-drawer" type="button" class="p-2 rounded-xl hover:bg-stone-200/70 text-stone-600 transition shrink-0" title="收合面板" aria-label="收合面板">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto custom-scroll p-4 sm:p-5 space-y-4">
+      <div class="bg-amber-50/80 border border-amber-200/70 rounded-2xl p-3.5 text-xs sm:text-sm text-amber-950 leading-relaxed">
+        請您仔細回想<b>「在最近一星期中（包含今天）」</b>，這些問題使您感到困擾或苦惱的程度，然後點選一個您認為最能代表您感覺的答案。
+      </div>
+
+      <!-- 題目 (由 JS 生成) -->
+      <div id="questions-container" class="space-y-3"></div>
+
+      <!-- 即時判讀結果 -->
+      <div id="result-card" class="rounded-2xl p-4 border transition-colors duration-300 bg-emerald-50/90 border-emerald-200" aria-live="polite">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-stone-600">前 5 題總分</span>
+          <span id="result-level-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white">一般正常範圍</span>
+        </div>
+        <div class="flex items-baseline gap-2 mt-1">
+          <span id="result-total-score" class="text-3xl font-extrabold text-emerald-900">0</span>
+          <span class="text-xs text-stone-500">/ 20 分</span>
+        </div>
+        <p id="result-advice" class="mt-2 text-sm text-stone-700 leading-relaxed font-medium"></p>
+
+        <!-- 附加題警示 (第 6 題 ≥ 2 分) -->
+        <div id="suicide-alert-box" class="hidden mt-3 p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-300 text-rose-950" role="alert">
+          <div class="font-bold text-sm text-rose-700">💛 溫暖關懷提醒（優先建議）</div>
+          <p class="text-xs sm:text-sm mt-1 leading-relaxed">
+            您並不孤單，此刻承受的痛苦值得被溫柔接住。<b>建議尋求精神醫療專業諮詢</b>，或立即撥打免費專線，讓專業人員陪伴您度過難關：
+          </p>
+          <div class="mt-2.5 grid grid-cols-1 gap-1.5 text-xs font-semibold">
+            <a href="tel:1925" class="bg-white/90 hover:bg-white rounded-xl px-3 py-2 flex justify-between items-center gap-2 border border-rose-200">
+              <span>📞 衛福部安心專線（24 小時免費）</span>
+              <span class="text-rose-700 text-sm font-bold whitespace-nowrap">1925</span>
+            </a>
+            <a href="tel:1995" class="bg-white/90 hover:bg-white rounded-xl px-3 py-2 flex justify-between items-center gap-2 border border-rose-200">
+              <span>📞 生命線協談專線</span>
+              <span class="text-rose-700 text-sm font-bold">1995</span>
+            </a>
+            <a href="tel:1980" class="bg-white/90 hover:bg-white rounded-xl px-3 py-2 flex justify-between items-center gap-2 border border-rose-200">
+              <span>📞 張老師輔導專線</span>
+              <span class="text-rose-700 text-sm font-bold">1980</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- 正向心理小處方 -->
+      <div class="rounded-2xl p-4 bg-white/85 border border-emerald-900/10 shadow-sm">
+        <div class="text-sm font-bold text-emerald-900">🌱 專屬正向心理小處方</div>
+        <p id="prescription-title" class="text-xs font-semibold text-teal-700 mt-1"></p>
+        <p id="prescription-text" class="text-xs sm:text-sm text-stone-600 mt-1.5 leading-relaxed"></p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button id="btn-drawer-breathe" type="button" class="flex-1 min-w-[10rem] bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold py-2.5 px-3 rounded-xl transition active:scale-95">🧘 開始 4-4-6 正念呼吸</button>
+          <button id="btn-reset-scale" type="button" class="bg-stone-200/80 hover:bg-stone-300 text-stone-700 text-xs font-semibold py-2.5 px-3 rounded-xl transition active:scale-95">重新填寫</button>
+        </div>
+      </div>
+
+      <!-- 分級說明 -->
+      <div class="rounded-2xl p-3.5 bg-stone-100/80 text-xs text-stone-600 space-y-1">
+        <div class="font-bold text-stone-700 mb-1">📋 心情溫度計分級說明（前 5 題總分）</div>
+        <div>• <b>0–5 分</b>：一般正常範圍</div>
+        <div>• <b>6–9 分</b>：輕度情緒困擾：建議找親友談談，抒發情緒</div>
+        <div>• <b>10–14 分</b>：中度情緒困擾：建議尋求心理衛生或精神醫療專業諮詢</div>
+        <div>• <b>15 分以上</b>：重度情緒困擾：建議尋求精神醫療專業諮詢</div>
+        <div class="text-rose-700 pt-1">★ 有自殺想法評分為 2 分以上（中等程度）時：建議尋求精神醫療專業諮詢</div>
+        <div class="pt-2 text-stone-500">※ 本工具僅供自我覺察參考，不能取代專業診斷；作答資料只保留在您的瀏覽器記憶體中，重新整理即清除。</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Tone.js 改為首次互動時才延遲載入 (見 js/audio.js) -->
+  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/pwa.js"></script>
+</body>
+</html>

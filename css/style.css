@@ -1,0 +1,268 @@
+/* =========================================================================
+   心情溫度計・3D 心靈氣象觀測站 — 全域樣式
+   (Tailwind 負責排版工具類；此檔處理 RWD 安全區、毛玻璃、動畫與無障礙)
+   ========================================================================= */
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --gutter: 12px;
+  /* 由 JS 依頂部工具列實際高度更新，讓提示條與呼吸面板不被遮住 */
+  --header-h: 64px;
+  --nav-h: 56px;
+  --app-bg: #e8efe8;
+  --app-fg: #2c3e35;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font-family: 'Noto Sans TC', 'Inter', system-ui, -apple-system, 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  background: var(--app-bg);
+  color: var(--app-fg);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* ---------- 3D 畫布 ---------- */
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+#canvas-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  outline: none;
+}
+#canvas-container canvas:active {
+  cursor: grabbing;
+}
+
+/* ---------- 安全區定位 (瀏海、圓角螢幕、PWA standalone) ---------- */
+.safe-top {
+  top: calc(var(--gutter) + var(--safe-top));
+  left: calc(var(--gutter) + var(--safe-left));
+  right: calc(var(--gutter) + var(--safe-right));
+}
+.safe-bottom {
+  bottom: calc(var(--gutter) + var(--safe-bottom));
+}
+.below-header {
+  top: calc(var(--header-h) + var(--safe-top) + 20px);
+}
+.above-nav {
+  bottom: calc(var(--nav-h) + var(--safe-bottom) + 24px);
+}
+
+/* ---------- 毛玻璃 ---------- */
+.glass-panel {
+  background: rgba(252, 250, 245, 0.86);
+  backdrop-filter: blur(14px) saturate(1.1);
+  -webkit-backdrop-filter: blur(14px) saturate(1.1);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 10px 32px rgba(42, 68, 54, 0.12);
+}
+.glass-dark {
+  background: rgba(34, 51, 43, 0.82);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f7f9f7;
+}
+/* 不支援 backdrop-filter 的瀏覽器改用較不透明底色 */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-panel { background: rgba(252, 250, 245, 0.97); }
+  .glass-dark { background: rgba(34, 51, 43, 0.96); }
+}
+
+/* ---------- 捲軸 ---------- */
+.custom-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(105, 145, 122, 0.4) transparent;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.custom-scroll::-webkit-scrollbar { width: 6px; }
+.custom-scroll::-webkit-scrollbar-track { background: rgba(120, 148, 130, 0.08); border-radius: 999px; }
+.custom-scroll::-webkit-scrollbar-thumb { background: rgba(105, 145, 122, 0.4); border-radius: 999px; }
+
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* ---------- 抽屜 (手機：底部滑出；平板/桌面：右側滑出) ---------- */
+.drawer {
+  position: fixed;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: min(86dvh, 86vh);
+  border-radius: 24px 24px 0 0;
+  padding-bottom: var(--safe-bottom);
+  transform: translateY(105%);
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0s linear 0.38s;
+  will-change: transform;
+}
+.drawer.is-open {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0s;
+}
+.drawer-handle {
+  width: 44px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(44, 62, 53, 0.22);
+  margin: 8px auto 0;
+}
+@media (min-width: 640px) {
+  .drawer {
+    left: auto;
+    right: calc(var(--gutter) + var(--safe-right));
+    top: calc(var(--header-h) + var(--safe-top) + 20px);
+    bottom: calc(var(--gutter) + var(--safe-bottom));
+    width: 420px;
+    height: auto;
+    border-radius: 24px;
+    padding-bottom: 0;
+    transform: translateX(calc(100% + 24px));
+  }
+  .drawer-handle { display: none; }
+}
+/* 手機橫向 (矮螢幕)：改為右側全高抽屜 */
+@media (max-height: 500px) and (orientation: landscape) {
+  .drawer {
+    left: auto;
+    top: calc(8px + var(--safe-top));
+    bottom: calc(8px + var(--safe-bottom));
+    right: calc(8px + var(--safe-right));
+    width: min(420px, 60vw);
+    height: auto;
+    border-radius: 20px;
+    padding-bottom: 0;
+    transform: translateX(calc(100% + 24px));
+  }
+  .drawer-handle { display: none; }
+}
+
+/* 背景遮罩 (僅手機直向顯示) */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  background: rgba(20, 38, 32, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.backdrop.is-open { opacity: 1; pointer-events: auto; }
+@media (min-width: 640px) {
+  .backdrop { display: none; }
+}
+
+/* ---------- 動畫 ---------- */
+@keyframes pulseSoft {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+.animate-pulse-soft { animation: pulseSoft 3.2s ease-in-out infinite; }
+
+.fade {
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.fade.is-hidden {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+}
+
+.score-btn { transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease; }
+.score-btn.active {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(68, 122, 95, 0.28);
+}
+
+#breathing-circle { transition: transform 0.25s linear; }
+
+/* ---------- 載入畫面 ---------- */
+#loader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(circle at 50% 40%, #f6ecd8 0%, #dcebe2 55%, #b9d7ce 100%);
+  transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+}
+#loader.is-done { opacity: 0; visibility: hidden; pointer-events: none; }
+.loader-ring {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 5px solid rgba(47, 125, 99, 0.18);
+  border-top-color: #2f7d63;
+  animation: spin 0.9s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- 焦點可見 (鍵盤操作) ---------- */
+:focus-visible {
+  outline: 3px solid #14b8a6;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+/* ---------- 響應式微調 ---------- */
+/* 超窄螢幕 (≤ 360px)：縮小按鈕內距與字級 */
+@media (max-width: 360px) {
+  .hdr-btn { padding-left: 0.55rem !important; padding-right: 0.55rem !important; }
+  .cam-btn { padding-left: 0.6rem !important; padding-right: 0.6rem !important; }
+}
+/* 手機橫向：縮減工具列高度 */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root { --gutter: 8px; }
+  .hide-landscape-sm { display: none !important; }
+}
+
+/* ---------- 減少動態效果偏好 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* ---------- 列印：只印出量表結果 ---------- */
+@media print {
+  #canvas-container, header, nav, #loader, .backdrop, #onboarding-toast, #hover-tooltip { display: none !important; }
+  html, body { overflow: visible; height: auto; background: #fff; }
+  .drawer { position: static; transform: none; opacity: 1; visibility: visible; width: auto; height: auto; box-shadow: none; }
+}

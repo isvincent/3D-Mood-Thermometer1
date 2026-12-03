@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34b38a"/>
+      <stop offset="1" stop-color="#1f6f6a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- 溫度計 -->
+  <rect x="216" y="92" width="80" height="240" rx="40" fill="#ffffff"/>
+  <circle cx="256" cy="366" r="74" fill="#ffffff"/>
+  <rect x="238" y="196" width="36" height="160" rx="18" fill="#f59e0b"/>
+  <circle cx="256" cy="366" r="50" fill="#f59e0b"/>
+  <!-- 刻度 -->
+  <g stroke="#ffffff" stroke-width="14" stroke-linecap="round">
+    <line x1="324" y1="140" x2="360" y2="140"/>
+    <line x1="324" y1="196" x2="350" y2="196"/>
+    <line x1="324" y1="252" x2="360" y2="252"/>
+  </g>
+  <!-- 愛心 -->
+  <path d="M256 384c-6-5-30-22-30-40 0-10 8-18 17-18 6 0 10 3 13 7 3-4 7-7 13-7 9 0 17 8 17 18 0 18-24 35-30 40z" fill="#ffffff"/>
+</svg>
